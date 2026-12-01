@@ -10,6 +10,7 @@ cp OGimage.webp public/
 
 # Build the frontend with Vite
 echo "Building the frontend..."
+npm ci
 npm run build
 
 # Ensure the server.js file has the correct permissions

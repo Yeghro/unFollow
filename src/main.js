@@ -74,7 +74,7 @@ document.getElementById("loginButton").addEventListener("click", async () => {
     );
 
     // Open the default tab (nonActivePubkeys)
-    openTab(null, "Pubkeys");
+    openTab("Pubkeys");
 
     const createButton = document.getElementById("createKind3EventButton");
     createButton.style.display = "block";
@@ -145,14 +145,32 @@ document.getElementById("loginButton").addEventListener("click", async () => {
   }
 });
 
-document
-  .getElementById("checkManualPubkeyButton")
-  .addEventListener("click", handleManualPubkeyCheck);
+document.getElementById("manualForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  handleManualPubkeyCheck();
+});
 
-document.querySelectorAll(".tablink").forEach((tablink) => {
-  tablink.addEventListener("click", (event) =>
-    openTab(event, tablink.getAttribute("data-tab"))
-  );
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+tabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => openTab(tab.dataset.tab));
+  // Arrow, Home and End keys move between tabs; selection follows focus
+  tab.addEventListener("keydown", (event) => {
+    const next = {
+      ArrowLeft: index - 1,
+      ArrowRight: index + 1,
+      Home: 0,
+      End: tabs.length - 1,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    const target = tabs[(next + tabs.length) % tabs.length];
+    openTab(target.dataset.tab);
+    target.focus();
+  });
+  // Find-in-page matched text in a hidden panel: select its tab
+  document
+    .getElementById(tab.dataset.tab)
+    .addEventListener("beforematch", () => openTab(tab.dataset.tab));
 });
 
 /*  Tip Configuration */

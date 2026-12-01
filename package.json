@@ -7,8 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "start": "node server.js",
-    "check:dist": "npm run build && node scripts/check-dist.mjs"
+    "start": "node server.js"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

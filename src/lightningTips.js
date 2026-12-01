@@ -1,4 +1,5 @@
 import qrcode from "qrcode-generator";
+import { showModal } from "./modal.js";
 
 // SecureLightningPay class handles Lightning Network payments via the local server API
 export class SecureLightningPay {
@@ -82,9 +83,14 @@ export class SecureLightningPay {
 
   initializeUI() {
     this.showTipOptionsButton.addEventListener('click', () => this.showTipOptions());
-    this.tipAmountContainer.innerHTML = this.tipAmounts.map(amount =>
-      `<button class="tip-amount-button" data-amount="${amount}">${amount} sats</button>`
-    ).join('');
+    this.tipAmountContainer.replaceChildren(...this.tipAmounts.map(amount => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tip-amount-button';
+      button.dataset.amount = amount;
+      button.textContent = `${amount} sats`;
+      return button;
+    }));
     this.tipAmountContainer.addEventListener('click', (e) => {
       if (e.target.classList.contains('tip-amount-button')) {
         this.handleTip(parseInt(e.target.dataset.amount));
@@ -94,6 +100,7 @@ export class SecureLightningPay {
 
   showTipOptions() {
     this.tipAmountContainer.style.display = 'block';
+    this.showTipOptionsButton.setAttribute('aria-expanded', 'true');
   }
 
   async handleTip(amount) {
@@ -111,7 +118,7 @@ export class SecureLightningPay {
       this.cancelPaymentCheck(); // stop polling the previous invoice
       await this.displayInvoice(invoiceData);
     } catch (error) {
-      this.handleError('Error handling tip:', error);
+      this.handleError("Couldn't create the invoice. Please try again.", error);
     } finally {
       buttons.forEach(btn => btn.disabled = false);
     }
@@ -205,15 +212,20 @@ export class SecureLightningPay {
       return;
     }
 
-    alert('Payment received! Thank you for your tip.');
+    showModal({ type: 'success', title: 'Payment received', message: 'Thank you for your tip.' });
     this.qrCodeContainer.style.display = 'none';
     this.openWalletButton.style.display = 'none';
     this.tipAmountContainer.style.display = 'none';
+    this.showTipOptionsButton.setAttribute('aria-expanded', 'false');
   }
 
   handleFailedPayment() {
     console.error('Payment verification timeout or error');
-    alert('Payment verification failed or timed out. Please try again.');
+    showModal({
+      type: 'error',
+      title: 'Payment not confirmed',
+      message: 'Payment verification failed or timed out. Please try again.',
+    });
   }
 
   renderQRCode(paymentRequest) {
@@ -222,17 +234,16 @@ export class SecureLightningPay {
       return;
     }
 
-    // Clear previous QR code
-    this.qrCodeContainer.innerHTML = '';
-
     // Generate QR code
     const qr = qrcode(0, 'L');
     qr.addData(paymentRequest);
     qr.make();
 
     // Create QR code image
-    const qrImage = qr.createImgTag(5);
-    this.qrCodeContainer.innerHTML = qrImage;
+    const qrImage = document.createElement('img');
+    qrImage.src = qr.createDataURL(5);
+    qrImage.alt = 'Lightning invoice QR code';
+    this.qrCodeContainer.replaceChildren(qrImage);
   }
 
   showQRCodeContainer() {
@@ -243,6 +254,6 @@ export class SecureLightningPay {
 
   handleError(message, error) {
     console.error(message, error);
-    alert(message);
+    showModal({ type: 'error', title: 'Tip failed', message });
   }
 }

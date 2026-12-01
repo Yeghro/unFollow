@@ -1,19 +1,13 @@
 /* Status dialogs. Bundled with src/modal.js (imported there) so the styles always
    ship with the script, independent of the separately cached /style.css. */
 /* Status dialogs (src/modal.js) */
-body.modal-open {
-  overflow: hidden;
+.modal-dialog:modal {
+  overscroll-behavior: contain;
 }
 
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  box-sizing: border-box;
+.modal-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
   background: rgba(0, 0, 0, 0.7);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -21,12 +15,11 @@ body.modal-open {
 }
 
 .modal-dialog {
-  position: relative;
-  width: min(440px, 100%);
+  width: min(440px, calc(100% - 40px));
   box-sizing: border-box;
   padding: 36px 28px 28px;
-  overflow: hidden;
   text-align: center;
+  color: var(--text-color, #e0e0e0);
   background: var(--container-bg, #1e1e1e);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 16px;
@@ -164,7 +157,7 @@ body.modal-open {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .modal-overlay,
+  .modal-dialog::backdrop,
   .modal-dialog {
     animation: none;
   }

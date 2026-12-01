@@ -8,8 +8,8 @@ node_modules/
 yarn.lock
 
 # Build output
-# NOTE: dist/ is intentionally NOT ignored on this branch.
-# docker-compose.yml mounts ./dist into nginx, so the built bundle must be committed.
+# docker-compose.yml mounts ./dist into nginx, so build it (./build.sh) before starting Docker.
+dist/
 build/
 public/build/
 

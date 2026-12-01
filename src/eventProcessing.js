@@ -35,6 +35,7 @@ export async function categorizePubkeys(
 
   const progressContainer = document.getElementById("progressContainer");
   progressContainer.style.display = "block";
+  updateProgress(0, maxRetries);
 
   // Repeated passes are intentional: each pass drops authors already seen
   // active, so busy authors stop crowding quiet ones out of relay result limits.
@@ -255,8 +256,8 @@ function updateProgress(completedRetries, maxRetries) {
   if (typeof window !== "undefined" && window.document) {
     const progressBar = document.getElementById("progressBar");
     if (progressBar) {
-      progressBar.style.width = `${progress}%`;
-      progressBar.textContent = `${progress}%`;
+      progressBar.value = progress;
+      document.getElementById("progressText").textContent = `${progress}%`;
     }
   }
   console.log(`Progress: ${progress}%`);

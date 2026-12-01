@@ -4,7 +4,24 @@ import "./modal.css";
 // Content is set via textContent only, so messages can never inject markup.
 const ICONS = { success: "✓", error: "!", info: "i", warning: "?" };
 
-let closeActive = null;
+// Safari lacks <dialog closedby>. Press and release must both be outside the box,
+// so a text-selection drag that ends on the backdrop does not dismiss.
+function lightDismissFallback(dialog) {
+  const outside = (event) => {
+    const box = dialog.getBoundingClientRect();
+    return (
+      event.clientX < box.left || event.clientX > box.right ||
+      event.clientY < box.top || event.clientY > box.bottom
+    );
+  };
+  let pressedOutside = false;
+  dialog.addEventListener("pointerdown", (event) => {
+    pressedOutside = outside(event);
+  });
+  dialog.addEventListener("pointerup", (event) => {
+    if (pressedOutside && outside(event)) dialog.close();
+  });
+}
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -24,15 +41,13 @@ export function showModal({
   buttonText = "Done",
   cancelText = "",
 }) {
-  if (closeActive) closeActive();
+  // Only one status dialog at a time
+  document.querySelector("dialog.modal-dialog[open]")?.close();
 
   return new Promise((resolve) => {
-    const previouslyFocused = document.activeElement;
-
-    const overlay = element("div", "modal-overlay");
-    const dialog = element("div", `modal-dialog modal-${type}`);
-    dialog.setAttribute("role", type === "error" ? "alertdialog" : "dialog");
-    dialog.setAttribute("aria-modal", "true");
+    const dialog = element("dialog", `modal-dialog modal-${type}`);
+    dialog.setAttribute("closedby", "any");
+    if (type === "error") dialog.setAttribute("role", "alertdialog");
 
     const titleId = `modal-title-${Date.now()}`;
     const heading = element("h2", "modal-title", title);
@@ -63,42 +78,23 @@ export function showModal({
     if (cancelText) {
       const cancel = element("button", "modal-button modal-button-secondary", cancelText);
       cancel.type = "button";
-      cancel.addEventListener("click", () => close(false));
+      cancel.addEventListener("click", () => dialog.close());
       buttons.unshift(cancel);
     }
+    buttons[0].autofocus = true;
     actions.append(...buttons);
     dialog.append(actions);
-    overlay.append(dialog);
 
-    const close = (confirmed = true) => {
-      document.removeEventListener("keydown", onKeyDown);
-      overlay.remove();
-      document.body.classList.remove("modal-open");
-      closeActive = null;
-      if (previouslyFocused && previouslyFocused.focus) previouslyFocused.focus();
-      resolve(confirmed);
-    };
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") close(false);
-      // Keep focus inside the dialog, cycling through its buttons
-      if (event.key === "Tab") {
-        event.preventDefault();
-        const index = buttons.indexOf(document.activeElement);
-        const step = event.shiftKey ? -1 : 1;
-        buttons[(index + step + buttons.length) % buttons.length].focus();
-      }
-    };
-
-    button.addEventListener("click", () => close(true));
-    overlay.addEventListener("click", (event) => {
-      if (event.target === overlay) close(false);
+    button.addEventListener("click", () => dialog.close("confirm"));
+    // Esc and backdrop dismissal leave returnValue empty
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      resolve(dialog.returnValue === "confirm");
     });
-    document.addEventListener("keydown", onKeyDown);
+    if (!("closedBy" in HTMLDialogElement.prototype)) lightDismissFallback(dialog);
 
-    closeActive = () => close(false);
-    document.body.classList.add("modal-open");
-    document.body.append(overlay);
-    buttons[0].focus();
+    document.body.append(dialog);
+    dialog.showModal();
   });
 }
 

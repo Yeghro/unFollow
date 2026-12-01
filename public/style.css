@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --primary-color: #F2A900;
   --secondary-color: #A915FF;
   --background-color: #121212;
@@ -6,7 +7,7 @@
   --container-bg: #1e1e1e;
   --gradient-start: #ff8c00;
   --gradient-end: #8a2be2;
-  --base-font-size: 16px;
+  --base-font-size: 1rem;
   --h1-font-size: 1.5rem;
   --h2-font-size: 1.3rem;
   --common-border-radius: 10px;
@@ -176,6 +177,7 @@ h1, h2, h3, h4 {
   color: var(--primary-color);
   text-align: center;
   margin-bottom: 20px;
+  text-wrap: balance;
 }
 
 h1 { font-size: var(--h1-font-size); }
@@ -219,6 +221,11 @@ ul li::before {
   margin-left: -1em;
 }
 
+/* Empty alt text: screen readers skip the decorative bullet where supported */
+ul li::before {
+  content: '•' / '';
+}
+
 p, label {
   color: var(--text-color);
   text-align: center;
@@ -236,9 +243,21 @@ p, label {
   background-color: #4a0082;
 }
 
-.tablink.active {
-  background-color: var(--secondary-color);
+.tablink {
+  position: relative;
+}
+
+.tablink[aria-selected="true"] {
+  background: var(--secondary-color);
   color: white;
+}
+
+/* A shape, not just color; a border survives forced-colors mode */
+.tablink[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 25% 4px;
+  border-block-end: 3px solid;
 }
 
 #progressContainer {
@@ -250,17 +269,39 @@ p, label {
   padding: 5px;
 }
 
-#progressBar {
-  width: 0%;
-  height: 20px;
-  background: linear-gradient(45deg, var(--gradient-start), var(--gradient-end));
+#progressContainer {
+  box-sizing: border-box;
   text-align: center;
-  line-height: 20px;
-  color: white;
-  transition: width 0.5s ease;
+}
+
+#progressBar {
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  display: block;
+  width: 100%;
+  height: 20px;
+  border-radius: var(--common-border-radius);
+  background: #444;
+}
+
+#progressBar::-webkit-progress-bar {
+  background: transparent;
+}
+
+#progressBar::-webkit-progress-value {
+  background: linear-gradient(45deg, var(--gradient-start), var(--gradient-end));
+  transition: inline-size 0.5s ease;
+}
+
+#progressBar::-moz-progress-bar {
+  background: linear-gradient(45deg, var(--gradient-start), var(--gradient-end));
 }
 
 .spinner {
+  appearance: none;
+  box-sizing: content-box;
+  background: transparent;
   border: 4px solid rgba(255, 255, 255, 0.1);
   border-left-color: var(--primary-color);
   border-radius: 50%;
@@ -269,6 +310,26 @@ p, label {
   animation: spin 1s linear infinite;
   display: none;
   margin: 20px auto;
+}
+
+.spinner::-webkit-progress-bar {
+  display: none;
+}
+
+.spinner::-webkit-progress-value {
+  display: none;
+}
+
+.spinner::-moz-progress-bar {
+  background: transparent;
+}
+
+@media (forced-colors: active) {
+  .spinner {
+    forced-color-adjust: none;
+    border-color: Canvas;
+    border-left-color: CanvasText;
+  }
 }
 
 @keyframes spin {
@@ -287,7 +348,7 @@ p, label {
 
 .input-container input {
   padding: 10px;
-  font-size: 16px;
+  font-size: 1rem;
   border-radius: 25px;
   border: none;
   background-color: #2e2e2e;
@@ -299,9 +360,14 @@ p, label {
   box-sizing: border-box; 
 }
 
-.input-container input:focus {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--primary-color);
+.input-container input:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+/* The form only adds submit-on-Enter; its children keep the page's flex layout */
+.manual-form {
+  display: contents;
 }
 
 .pubkey-container {
@@ -318,14 +384,19 @@ p, label {
 }
 
 .tab-container {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
+  max-width: 100%;
+  text-align: center;
 }
 
-.tabcontent {
-  display: none;
+.tab-list {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 4px;
+}
+
+/* Styles go on the inner wrapper: a hidden="until-found" panel still paints its own box */
+.tab-body {
   padding: 20px;
   background-color: #2e2e2e;
   border-radius: 10px;
@@ -334,7 +405,10 @@ p, label {
   word-break: break-word;
   hyphens: auto;
   max-width: 100%;
-  margin: inherit;
+}
+
+.tab-body h3 {
+  font-size: var(--h4-font-size);
 }
 
 .profile-card {
@@ -346,7 +420,8 @@ p, label {
   border-radius: 10px;
   text-align: center;
   width: 90%;
-  max-width: 320px;
+  max-width: 380px;
+  box-sizing: border-box; /* padding stays inside the width */
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
@@ -386,7 +461,8 @@ p, label {
   transform: translateY(-2px);
 }
 
-.profile-card a {
+.profile-card a,
+.profile-card a:visited {
   color: var(--primary-color);
   text-decoration: none;
   transition: color 0.3s ease;
@@ -426,8 +502,8 @@ p, label {
   display: none;
   margin: 10px 0;
   text-decoration: none;
-  color: var(--text-color);
-  font-size: 16px;
+  color: var(--background-color);
+  font-size: 1rem;
   font-weight: bold;
   border-radius: 25px;
   transition: background-color 0.3s ease;
@@ -465,6 +541,12 @@ a:active {
   color: var(--gradient-end);
 }
 
+/* The default visited purple is unreadable on the purple list items */
+.pubkey-link,
+.pubkey-link:visited {
+  color: var(--primary-color);
+}
+
 /* Responsive adjustments */
 @media screen and (min-width: 600px) {
   /* Styles for 600px and above */
@@ -485,4 +567,31 @@ a:active {
 img {
   max-width: 100%;
   height: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header_container::before,
+  .header_container::after,
+  .body-container::before,
+  .body-container::after {
+    animation: none;
+  }
+
+  .yeghro_logo:hover,
+  .nav-button:hover,
+  button:hover,
+  .tablink:hover,
+  .profile-card button:hover,
+  ul li:hover {
+    transform: none;
+  }
+
+  /* Slowed, not stopped, so it still reads as busy */
+  .spinner {
+    animation-duration: 6s;
+  }
+
+  #progressBar::-webkit-progress-value {
+    transition: none;
+  }
 }

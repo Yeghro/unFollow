@@ -33,9 +33,26 @@ export function updateUserProfileCard(profile) {
   userPicture.src =
     profileData.picture ||
     "https://yeghro.com/wp-content/uploads/2024/03/nostr-300x300.webp";
-  webSiteUrl.innerHTML = profileData.website
-    ? `Website: <a href="${profileData.website}" target="_blank">${profileData.website}</a>`
-    : "Website: No URL provided";
+  const website = profileData.website;
+  if (website) {
+    // Untrusted profile data: only link http(s), so javascript: URLs can't run
+    let isWebUrl = false;
+    try {
+      isWebUrl = ["http:", "https:"].includes(new URL(website).protocol);
+    } catch {}
+    let content = website;
+    if (isWebUrl) {
+      content = document.createElement("a");
+      content.href = website;
+      content.target = "_blank";
+      content.rel = "noopener noreferrer";
+      content.textContent = website;
+    }
+    webSiteUrl.replaceChildren("Website: ", content);
+  } else {
+    webSiteUrl.textContent = "Website: No URL provided";
+  }
+  userBio.classList.remove("expanded"); // reset from any previous profile
   userBio.textContent =
     fullBio.length > 100 ? fullBio.substring(0, 100) + "..." : fullBio;
   nip5.textContent = profileData.nip05 || "No NIP-05 identifier";
@@ -47,6 +64,9 @@ export function updateUserProfileCard(profile) {
       userBio.textContent = fullBio;
       userBio.classList.add("expanded");
       readMoreButton.style.display = "none";
+      // Keep keyboard focus nearby now that the button is gone
+      userBio.tabIndex = -1;
+      userBio.focus();
     };
   } else {
     readMoreButton.style.display = "none";
@@ -55,25 +75,13 @@ export function updateUserProfileCard(profile) {
   userProfileCard.style.display = "block";
 }
 
-export function openTab(evt, tabName) {
-  const tabcontent = document.getElementsByClassName("tabcontent");
-  for (let i = 0; i < tabcontent.length; i++) {
-    tabcontent[i].style.display = "none";
-  }
-  const tablinks = document.getElementsByClassName("tablink");
-  for (let i = 0; i < tablinks.length; i++) {
-    tablinks[i].className = tablinks[i].className.replace(" active", "");
-  }
-  document.getElementById(tabName).style.display = "block";
-  if (evt) {
-    evt.currentTarget.className += " active";
-  } else {
-    const defaultTab = document.querySelector(
-      `.tablink[data-tab="${tabName}"]`
-    );
-    if (defaultTab) {
-      defaultTab.className += " active";
-    }
+export function openTab(tabName) {
+  for (const tab of document.querySelectorAll('[role="tab"]')) {
+    const selected = tab.dataset.tab === tabName;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    // "until-found" keeps hidden panels searchable; older browsers just hide them
+    document.getElementById(tab.dataset.tab).hidden = selected ? false : "until-found";
   }
 }
 
@@ -101,8 +109,8 @@ export function displayPubkeyInformation(
 
   const nonActivePubkeysList = document.getElementById("nonActivePubkeys");
   const nonActiveNpubsList = document.getElementById("nonActiveNpubs");
-  nonActivePubkeysList.innerHTML = ""; // Clear previous list
-  nonActiveNpubsList.innerHTML = ""; // Clear previous list
+  nonActivePubkeysList.replaceChildren(); // Clear previous list
+  nonActiveNpubsList.replaceChildren(); // Clear previous list
 
   nonActivePubkeys.forEach((pubkey) => {
     const listItem = document.createElement("li");
@@ -186,15 +194,13 @@ export function displayPubkeyInformation(
     console.error("inactiveNpubs is not an array:", inactiveNpubs);
   }
 
-  const totalNonActivePubkeys = document.createElement("p");
-  totalNonActivePubkeys.textContent = `Total Non-Active Pubkeys: ${nonActivePubkeys.length}`;
-  nonActivePubkeysList.appendChild(totalNonActivePubkeys);
-
-  const totalNonActiveNpubs = document.createElement("p");
-  totalNonActiveNpubs.textContent = `Total Non-Active Npubs: ${
+  // Totals sit outside the lists: only <li> is valid inside <ul>
+  document.getElementById(
+    "nonActivePubkeysTotal"
+  ).textContent = `Total Non-Active Pubkeys: ${nonActivePubkeys.length}`;
+  document.getElementById("nonActiveNpubsTotal").textContent = `Total Non-Active Npubs: ${
     Array.isArray(inactiveNpubs) ? inactiveNpubs.length : 0
   }`;
-  nonActiveNpubsList.appendChild(totalNonActiveNpubs);
 
   // console.log("Display update complete.");
 }

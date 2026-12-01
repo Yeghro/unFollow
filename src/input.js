@@ -31,6 +31,7 @@ function disableUnfollowAction() {
 }
 
 export async function handleManualPubkeyCheck() {
+  const submitButton = document.getElementById("checkManualPubkeyButton");
   const manualPubkeyInput = document.getElementById("manualPubkey");
   let manualPubkey = manualPubkeyInput.value.trim();
 
@@ -45,6 +46,7 @@ export async function handleManualPubkeyCheck() {
 
   const spinner = document.getElementById("loadingSpinner");
   spinner.style.display = "block";
+  submitButton.disabled = true; // a disabled submit button also blocks Enter
   try {
     // Validate inputs up front, before any relay work
     const inactiveMonths = getInactiveMonths();
@@ -99,7 +101,7 @@ export async function handleManualPubkeyCheck() {
     );
 
     // Automatically open the tab with the non-active pubkeys
-    openTab(null, "Pubkeys");
+    openTab("Pubkeys");
 
     showModal({
       type: "success",
@@ -124,6 +126,7 @@ export async function handleManualPubkeyCheck() {
     });
     console.error(error);
   } finally {
+    submitButton.disabled = false;
     spinner.style.display = "none";
   }
 }

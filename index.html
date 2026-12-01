@@ -2,17 +2,19 @@
 <html lang="en">
   <head>
       <meta charset="UTF-8">
-      <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="color-scheme" content="dark">
       <title>Nostr Inactive Users Checker</title>
-      <link rel="icon" type="image/png" href="/favicon.webp">
+      <link rel="icon" type="image/webp" href="/favicon.webp">
+      <link rel="preconnect" href="https://fonts.googleapis.com">
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
       <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
       <link rel="stylesheet" href="/style.css">
 
       <!-- Open Graph meta tags for social media previews -->
       <meta property="og:title" content="Nostr Inactive Users Checker" />
       <meta property="og:description" content="Check your Nostr follow list for inactive users easily and safely with this tool." />
-      <meta property="og:image" content="https://unfollow.yeghro.com/OGimage.webp" /> 
+      <meta property="og:image" content="https://unfollow.yeghro.com/OGimage.webp" />
       <meta property="og:url" content="https://unfollow.yeghro.com" />
       <meta property="og:type" content="website" />
 
@@ -25,15 +27,15 @@
   </head>
   <body>
     <header>
-      <div class="header_container">  
+      <div class="header_container">
         <div class="yeghro_logo_container">
           <a href="https://yeghro.com">
-            <img src="/favicon.webp" alt="yeghro_logo" class="yeghro_logo">
+            <img src="/favicon.webp" alt="yeghro.com" class="yeghro_logo" width="50" height="50">
           </a>
         </div>
       </div>
     </header>
-    <div class="body-container">
+    <main class="body-container">
       <h1>Nostr Inactive Users Checker</h1>
       <h2>! CAUTION !</h2>
       <p>
@@ -61,34 +63,37 @@
         Login below to begin checking your nostr follow list for inactive users.
       </p>
       <button id="loginButton" type="button" class="primary-button">Use Nostr Extension</button>
-      <div id="spinnerContainer" style="display: none;">
-        <div class="spinner"></div>
-      </div>
       <p>or enter an npub to check your follow list for inactive users</p>
-      <div class="input-container">
-        <label for="manualPubkey">Enter Pubkey/Npub:</label>
-        <input
-          class="manualPubkey"
-          type="text"
-          id="manualPubkey"
-          name="manualPubkey"
-        />
-      </div>
-      <button id="checkManualPubkeyButton" type="button" class="primary-button">Check Pubkey Manually</button>
+      <form id="manualForm" class="manual-form">
+        <div class="input-container">
+          <label for="manualPubkey">Enter Pubkey/Npub:</label>
+          <input
+            class="manualPubkey"
+            type="text"
+            id="manualPubkey"
+            name="manualPubkey"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck="false"
+            enterkeyhint="go"
+          />
+        </div>
+        <button id="checkManualPubkeyButton" type="submit" class="primary-button">Check Pubkey Manually</button>
+      </form>
       <p class="manual-note"><small>Manual lookup is read-only. To unfollow, use the Nostr extension option above.</small></p>
-      <div id="loadingSpinner" class="spinner" style="display: none;"></div>
+      <progress id="loadingSpinner" class="spinner" aria-label="Loading" style="display: none;"></progress>
 
       <!-- User Profile Card -->
       <div id="userProfileCard" class="profile-card">
         <h2>Profile Information</h2>
-        <img id="userPicture" alt="User Picture" />
+        <img id="userPicture" alt="Profile picture" width="120" height="120" />
         <p id="userName"></p>
         <p id="userBio"></p>
         <button id="readMoreButton" type="button">Read more</button>
         <p id="nip05"></p>
         <p id="webSiteUrl"></p>
       </div>
-      
+
       <div id="pubkey-container" class="pubkey-container" style="display: none;">
         <h2>Pubkey Information</h2>
         <p id="publicKey">Npub:</p>
@@ -98,22 +103,31 @@
 
 
       <div id="tab-container" class="tab-container" style="display: none;">
-        <button class="tablink" data-tab="Pubkeys">Pubkeys</button>
-        <button class="tablink" data-tab="Npubs">Npubs</button>
+        <div class="tab-list" role="tablist" aria-label="Inactive follows">
+          <button type="button" class="tablink" role="tab" id="Pubkeys-tab" data-tab="Pubkeys" aria-selected="true">Pubkeys</button>
+          <button type="button" class="tablink" role="tab" id="Npubs-tab" data-tab="Npubs" aria-selected="false" tabindex="-1">Npubs</button>
+        </div>
+
+        <div id="Pubkeys" role="tabpanel" aria-labelledby="Pubkeys-tab">
+          <div class="tab-body">
+            <h3>Non-Active Pubkeys</h3>
+            <ul id="nonActivePubkeys"></ul>
+            <p id="nonActivePubkeysTotal"></p>
+          </div>
+        </div>
+
+        <div id="Npubs" role="tabpanel" aria-labelledby="Npubs-tab" hidden="until-found">
+          <div class="tab-body">
+            <h3>Non-Active Npubs</h3>
+            <ul id="nonActiveNpubs"></ul>
+            <p id="nonActiveNpubsTotal"></p>
+          </div>
+        </div>
       </div>
-      
-      <div id="Pubkeys" class="tabcontent" style="display: none;">
-        <h4>Non-Active Pubkeys</h4>
-        <ul id="nonActivePubkeys"></ul>
-      </div>
-      
-      <div id="Npubs" class="tabcontent" style="display: none">
-        <h4>Non-Active Npubs</h4>
-        <ul id="nonActiveNpubs"></ul>
-      </div>
-      
+
       <div id="progressContainer" style="display: none;">
-        <div id="progressBar"></div>
+        <progress id="progressBar" max="100" value="0" aria-label="Checking follows for recent notes"></progress>
+        <span id="progressText" aria-hidden="true">0%</span>
       </div>
 
       <button id="createKind3EventButton" type="button" class="danger-button" style="display: none">
@@ -122,14 +136,15 @@
 
       <div id="ln-pay-container" class="qr-code-module">
         <h3>If you found this tool useful, feel free to leave a tip.</h3>
-        <button id="show-tip-options" type="button" class="secondary-button">Click To Tip</button>
+        <button id="show-tip-options" type="button" class="secondary-button" aria-expanded="false" aria-controls="tip-amount-container">Click To Tip</button>
         <div id="tip-amount-container" style="display: none;">
           <!-- Tip amount buttons will be dynamically inserted here -->
         </div>
         <div id="qr-code-container" class="qr-code-container"></div>
         <a href="#" id="open-wallet" class="secondary-button" style="display: none;">Open Wallet</a>
-      </div>    
+      </div>
+    </main>
 
-      <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/main.js"></script>
   </body>
 </html>
